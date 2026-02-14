@@ -1184,18 +1184,88 @@
         }
 
         function saveDraft() {
-            const data = getFormData();
+            // Show loading state
+            const saveBtn = document.getElementById('saveBtn');
+            const originalText = saveBtn.innerHTML;
+            saveBtn.innerHTML = '💾 Saving...';
+            saveBtn.disabled = true;
             
-            if (editingRoomId) {
-                const index = rooms.findIndex(r => r.id === editingRoomId);
-                rooms[index] = data;
-            } else {
-                rooms.push(data);
-            }
-            
-            localStorage.setItem('artisight_rooms', JSON.stringify(rooms));
-            showAlert('Draft saved successfully!', 'success');
-            updateRoomList();
+            // Small delay to show the saving state
+            setTimeout(() => {
+                const data = getFormData();
+                
+                // Check if there's any data to save
+                const hasData = data.hospital || data.unit || data.roomNumber || 
+                               data.tvMake || data.tvModel || photos.length > 0;
+                
+                if (!hasData) {
+                    saveBtn.innerHTML = originalText;
+                    saveBtn.disabled = false;
+                    showAlert('⚠️ No data to save. Please fill in at least some fields.', '');
+                    return;
+                }
+                
+                if (editingRoomId) {
+                    const index = rooms.findIndex(r => r.id === editingRoomId);
+                    rooms[index] = data;
+                } else {
+                    rooms.push(data);
+                    // Set editing mode so subsequent saves update the same room
+                    editingRoomId = data.id;
+                }
+                
+                localStorage.setItem('artisight_rooms', JSON.stringify(rooms));
+                updateRoomList();
+                
+                // Reset button
+                saveBtn.innerHTML = originalText;
+                saveBtn.disabled = false;
+                
+                // Show success modal with details
+                const modal = document.getElementById('confirmModal');
+                document.getElementById('modalTitle').textContent = '✅ Draft Saved!';
+                
+                const roomInfo = `${data.hospital || 'Hospital not set'} - ${data.unit || 'Unit not set'} - Room ${data.roomNumber || 'N/A'}`;
+                const photoCount = photos.filter(p => p !== null && p !== undefined).length;
+                
+                document.getElementById('modalBody').innerHTML = `
+                    <div style="text-align: left;">
+                        <p style="margin-bottom: 1rem; font-weight: 600; color: var(--success);">
+                            💾 Your draft has been saved successfully!
+                        </p>
+                        <div style="background: var(--background); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                            <p style="margin-bottom: 0.5rem;"><strong>Room:</strong></p>
+                            <p style="font-size: 0.9375rem; color: var(--text-secondary); margin-bottom: 0.75rem;">${roomInfo}</p>
+                            
+                            <p style="margin-bottom: 0.5rem;"><strong>Photos:</strong></p>
+                            <p style="font-size: 0.9375rem; color: var(--text-secondary); margin-bottom: 0.75rem;">${photoCount} of 10 captured</p>
+                            
+                            <p style="margin-bottom: 0.5rem;"><strong>Saved at:</strong></p>
+                            <p style="font-size: 0.9375rem; color: var(--text-secondary);">${new Date().toLocaleString()}</p>
+                        </div>
+                        <p style="font-size: 0.9375rem; line-height: 1.6;">
+                            ✅ Your draft is safely stored on this device<br>
+                            ✅ Continue editing or start a new room<br>
+                            ✅ Find it in the "Saved Rooms" section below
+                        </p>
+                        <p style="margin-top: 1rem; font-size: 0.875rem; color: var(--text-secondary);">
+                            💡 Tip: Click "Submit & Next Room" when done to clear the form for the next room
+                        </p>
+                    </div>
+                `;
+                modal.classList.add('active');
+                document.getElementById('modalConfirm').style.display = 'none';
+                document.getElementById('modalCancel').textContent = 'Continue Editing';
+                
+                // Scroll to saved rooms section
+                setTimeout(() => {
+                    const savedRoomsSection = document.getElementById('savedRooms');
+                    if (savedRoomsSection && savedRoomsSection.style.display !== 'none') {
+                        savedRoomsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                }, 300);
+                
+            }, 500); // Half second delay to show "Saving..." state
         }
 
         function resetForm() {
