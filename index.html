@@ -1149,33 +1149,38 @@
                 return;
             }
             
-            showModal(
-                'Complete Report',
-                `You have documented ${rooms.length} room${rooms.length !== 1 ? 's' : ''}. How would you like to export your report?`,
-                () => {
-                    // Show second modal for export options
-                    const modal = document.getElementById('confirmModal');
-                    document.getElementById('modalTitle').textContent = 'Export Options';
-                    document.getElementById('modalBody').innerHTML = `
-                        <div style="margin-bottom: 1rem;">
-                            <button class="btn btn-primary" onclick="exportData(); document.getElementById('confirmModal').classList.remove('active');" style="width: 100%; margin-bottom: 0.75rem;">
-                                📥 Download Word + Excel
-                            </button>
-                            <button class="btn btn-success" onclick="emailReport(); document.getElementById('confirmModal').classList.remove('active');" style="width: 100%; margin-bottom: 0.75rem;">
-                                📧 Email Excel Report
-                            </button>
-                            <button class="btn btn-secondary" onclick="exportData(); emailReport(); document.getElementById('confirmModal').classList.remove('active');" style="width: 100%;">
-                                📦 Both (Download + Email)
-                            </button>
-                        </div>
-                    `;
-                    modal.classList.add('active');
-                    
-                    // Update modal footer to just have close button
-                    document.getElementById('modalConfirm').style.display = 'none';
-                    document.getElementById('modalCancel').textContent = 'Close';
+            // Show export options directly without confirmation step
+            const modal = document.getElementById('confirmModal');
+            document.getElementById('modalTitle').textContent = 'Complete Report';
+            document.getElementById('modalBody').innerHTML = `
+                <p style="margin-bottom: 1rem; font-size: 1rem;">
+                    You have documented <strong>${rooms.length} room${rooms.length !== 1 ? 's' : ''}</strong>. 
+                    Choose how to export your report:
+                </p>
+                <div style="margin-bottom: 1rem;">
+                    <button class="btn btn-primary" onclick="exportData(); document.getElementById('confirmModal').classList.remove('active');" style="width: 100%; margin-bottom: 0.75rem;">
+                        📥 Download Word + Excel
+                    </button>
+                    <button class="btn btn-success" onclick="emailReport(); document.getElementById('confirmModal').classList.remove('active');" style="width: 100%; margin-bottom: 0.75rem;">
+                        📧 Email Excel Report
+                    </button>
+                    <button class="btn btn-secondary" onclick="exportData(); emailReport(); document.getElementById('confirmModal').classList.remove('active');" style="width: 100%;">
+                        📦 Both (Download + Email)
+                    </button>
+                </div>
+            `;
+            modal.classList.add('active');
+            
+            // Hide confirm button, only show close
+            document.getElementById('modalConfirm').style.display = 'none';
+            document.getElementById('modalCancel').textContent = 'Close';
+            
+            // Close modal when clicking outside
+            modal.onclick = (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('active');
                 }
-            );
+            };
         }
 
         function saveDraft() {
@@ -1317,8 +1322,9 @@
                 const wordBlob = await generateWordDocument(rooms);
                 const wordUrl = URL.createObjectURL(wordBlob);
                 const wordLink = document.createElement('a');
+                const wordFilename = `Artisight-Report-${new Date().toISOString().split('T')[0]}.docx`;
                 wordLink.href = wordUrl;
-                wordLink.download = `Artisight-Report-${new Date().toISOString().split('T')[0]}.docx`;
+                wordLink.download = wordFilename;
                 wordLink.click();
                 URL.revokeObjectURL(wordUrl);
                 
@@ -1329,15 +1335,60 @@
                 const excelBlob = generateExcelDocument(rooms);
                 const excelUrl = URL.createObjectURL(excelBlob);
                 const excelLink = document.createElement('a');
+                const excelFilename = `Artisight-Data-${new Date().toISOString().split('T')[0]}.xlsx`;
                 excelLink.href = excelUrl;
-                excelLink.download = `Artisight-Data-${new Date().toISOString().split('T')[0]}.xlsx`;
+                excelLink.download = excelFilename;
                 excelLink.click();
                 URL.revokeObjectURL(excelUrl);
                 
-                showAlert('Word and Excel files downloaded successfully!', 'success');
+                // Show success modal with file location
+                setTimeout(() => {
+                    const modal = document.getElementById('confirmModal');
+                    document.getElementById('modalTitle').textContent = '✅ Files Downloaded Successfully!';
+                    document.getElementById('modalBody').innerHTML = `
+                        <div style="text-align: left;">
+                            <p style="margin-bottom: 1rem; font-weight: 600; color: var(--success);">
+                                📥 2 files have been downloaded:
+                            </p>
+                            <div style="background: var(--background); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                                <p style="margin-bottom: 0.5rem;">📄 <strong>Word Document:</strong></p>
+                                <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 1rem;">${wordFilename}</p>
+                                
+                                <p style="margin-bottom: 0.5rem;">📊 <strong>Excel Spreadsheet:</strong></p>
+                                <p style="font-size: 0.875rem; color: var(--text-secondary);">${excelFilename}</p>
+                            </div>
+                            <p style="margin-bottom: 0.5rem; font-weight: 600;">📁 Where to find your files:</p>
+                            <ol style="margin-left: 1.5rem; font-size: 0.9375rem; line-height: 1.8;">
+                                <li>Open the <strong>Files</strong> app on your iPad</li>
+                                <li>Go to <strong>Downloads</strong> folder</li>
+                                <li>Your files are ready to open or share!</li>
+                            </ol>
+                            <p style="margin-top: 1rem; font-size: 0.875rem; color: var(--text-secondary);">
+                                💡 Tip: Tap any file to open in Word/Excel, or share via email/messages
+                            </p>
+                        </div>
+                    `;
+                    modal.classList.add('active');
+                    document.getElementById('modalConfirm').style.display = 'none';
+                    document.getElementById('modalCancel').textContent = 'Got it!';
+                }, 1000);
+                
             } catch (error) {
                 console.error('Export error:', error);
-                showAlert('Error generating files. Please try again.', '');
+                const modal = document.getElementById('confirmModal');
+                document.getElementById('modalTitle').textContent = '❌ Export Error';
+                document.getElementById('modalBody').innerHTML = `
+                    <p style="margin-bottom: 1rem;">There was an error generating the files.</p>
+                    <p style="font-size: 0.875rem; color: var(--text-secondary);">
+                        Error details: ${error.message || 'Unknown error'}
+                    </p>
+                    <p style="margin-top: 1rem; font-size: 0.875rem;">
+                        Please make sure the docx and xlsx libraries are loaded. Check your internet connection and try again.
+                    </p>
+                `;
+                modal.classList.add('active');
+                document.getElementById('modalConfirm').style.display = 'none';
+                document.getElementById('modalCancel').textContent = 'Close';
             }
         }
 
@@ -1363,7 +1414,36 @@
                     const subject = encodeURIComponent(`Artisight Patient Room Walkthrough Report - ${new Date().toLocaleDateString()}`);
                     const body = encodeURIComponent(`Please find attached the patient room walkthrough report.\n\nTotal Rooms Documented: ${rooms.length}\nDate: ${new Date().toLocaleDateString()}\n\nThe Excel file has been downloaded to your device. Please attach it to this email.`);
                     window.location.href = `mailto:?subject=${subject}&body=${body}`;
-                    showAlert('Excel file downloaded! Please attach it to the email.', 'success');
+                    
+                    // Show success modal
+                    setTimeout(() => {
+                        const modal = document.getElementById('confirmModal');
+                        document.getElementById('modalTitle').textContent = '✅ Excel File Ready!';
+                        document.getElementById('modalBody').innerHTML = `
+                            <div style="text-align: left;">
+                                <p style="margin-bottom: 1rem; font-weight: 600; color: var(--success);">
+                                    📥 File downloaded successfully!
+                                </p>
+                                <div style="background: var(--background); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                                    <p style="margin-bottom: 0.5rem;">📊 <strong>Excel File:</strong></p>
+                                    <p style="font-size: 0.875rem; color: var(--text-secondary);">${filename}</p>
+                                </div>
+                                <p style="margin-bottom: 0.5rem; font-weight: 600;">📧 Next steps:</p>
+                                <ol style="margin-left: 1.5rem; font-size: 0.9375rem; line-height: 1.8;">
+                                    <li>Your email app should open automatically</li>
+                                    <li>Find the file in <strong>Files → Downloads</strong></li>
+                                    <li>Attach it to the email</li>
+                                    <li>Send!</li>
+                                </ol>
+                                <p style="margin-top: 1rem; font-size: 0.875rem; color: var(--text-secondary);">
+                                    💡 If email didn't open, manually open Mail and attach the file from Downloads
+                                </p>
+                            </div>
+                        `;
+                        modal.classList.add('active');
+                        document.getElementById('modalConfirm').style.display = 'none';
+                        document.getElementById('modalCancel').textContent = 'Got it!';
+                    }, 1000);
                 }, 500);
                 
                 URL.revokeObjectURL(excelUrl);
